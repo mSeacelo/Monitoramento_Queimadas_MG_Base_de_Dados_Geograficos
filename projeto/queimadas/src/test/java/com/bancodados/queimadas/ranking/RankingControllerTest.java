@@ -105,8 +105,30 @@ class RankingControllerTest extends PostgisTestBase {
 	}
 
 	@Test
+	void biomasSemFiltro() throws Exception {
+		verificar("/api/ranking/biomas", """
+				[{"id":1,"nome":"Cerrado","focos":6},
+				 {"id":2,"nome":"Mata Atlântica","focos":2}]""");
+	}
+
+	@Test
+	void biomasPorMes() throws Exception {
+		verificar("/api/ranking/biomas?mes=2026-08", """
+				[{"id":1,"nome":"Cerrado","focos":4},
+				 {"id":2,"nome":"Mata Atlântica","focos":2}]""");
+	}
+
+	@Test
+	void biomasPorCidadeMantemBiomasSemFoco() throws Exception {
+		verificar("/api/ranking/biomas?municipio=1", """
+				[{"id":1,"nome":"Cerrado","focos":4},
+				 {"id":2,"nome":"Mata Atlântica","focos":0}]""");
+	}
+
+	@Test
 	void parametroInvalidoDa400() throws Exception {
-		for (String url : new String[] { "/api/ranking/municipios?mes=x", "/api/ranking/ucs?esferas=x" }) {
+		for (String url : new String[] { "/api/ranking/municipios?mes=x", "/api/ranking/ucs?esferas=x",
+				"/api/ranking/biomas?mes=x" }) {
 			mvc.perform(get(url)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.erro").exists());
 		}
 	}

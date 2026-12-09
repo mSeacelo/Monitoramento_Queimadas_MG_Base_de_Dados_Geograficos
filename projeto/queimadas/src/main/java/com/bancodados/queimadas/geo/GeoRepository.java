@@ -68,7 +68,7 @@ public class GeoRepository {
 				SELECT f.id, m.id AS "municipioId",
 				       %s AS mes, f.geom
 				FROM focos_incendios f
-				JOIN municipios m ON ST_Intersects(f.geom, m.geom)
+				JOIN municipios m ON m.id = f.municipio_id
 				WHERE %s
 				ORDER BY f.id""".formatted(FiltroSql.mesDoFoco("f"), where) + ENVELOPE_FIM;
 		return jdbc.sql(sql).paramSource(p).query(String.class).single();

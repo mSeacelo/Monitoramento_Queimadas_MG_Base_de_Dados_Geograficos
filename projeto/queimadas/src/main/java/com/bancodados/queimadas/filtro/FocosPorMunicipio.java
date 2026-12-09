@@ -10,7 +10,7 @@ public final class FocosPorMunicipio {
 
 	/**
 	 * Monta o SELECT sem ORDER BY, com a coluna {@code focos}; municípios sem foco aparecem com zero.
-	 * Sem mês, usa o total já calculado em focos_municipios.numpoints; com mês, conta por interseção espacial.
+	 * Sem mês, usa o total já calculado em focos_municipios.numpoints; com mês, conta pelos focos vinculados ao município (focos_incendios.municipio_id).
 	 *
 	 * @param colunas colunas de {@code municipios m} além de {@code focos}
 	 * @param juncao junção extra que restringe os municípios, ou vazio
@@ -24,8 +24,8 @@ public final class FocosPorMunicipio {
 		FiltroConsulta soMes = FiltroConsulta.de(filtro.mes().toString(), null, null, null);
 		// as condições ficam no ON para não descartar municípios sem foco
 		return "SELECT " + colunas + ", count(f.id) AS focos FROM municipios m " + juncao
-				+ " LEFT JOIN focos_incendios f ON ST_Intersects(f.geom, m.geom) AND " + FiltroSql.focos(soMes, "f", p)
-				+ " GROUP BY m.id" + (juncao.isEmpty() ? "" : ", u.id");
+				+ " LEFT JOIN focos_incendios f ON f.municipio_id = m.id AND " + FiltroSql.focos(soMes, "f", p)
+				+ " GROUP BY m.id";
 	}
 
 }

@@ -11,6 +11,7 @@ import com.bancodados.queimadas.filtro.FiltroConsulta;
 import com.bancodados.queimadas.filtro.FiltroSql;
 import com.bancodados.queimadas.filtro.FocosPorMunicipio;
 import com.bancodados.queimadas.filtro.UcSql;
+import com.bancodados.queimadas.filtro.Vinculos;
 
 @Repository
 public class DetalheRepository {
@@ -50,9 +51,11 @@ public class DetalheRepository {
 		MapSqlParameterSource p = new MapSqlParameterSource("id", id);
 		String sql = """
 				SELECT count(*)
-				  FROM focos_incendios f, %s u
-				 WHERE u.id = :id AND %s AND ST_Intersects(f.geom, u.geom)
-				""".formatted(UcSql.TODAS, FiltroSql.focos(filtro, "f", p));
+				  FROM %s u
+				  JOIN %s
+				  JOIN focos_incendios f ON f.id = fu.foco_id
+				 WHERE u.id = :id AND %s
+				""".formatted(UcSql.TODAS, Vinculos.focoUc("fu", "u"), FiltroSql.focos(filtro, "f", p));
 		return jdbc.sql(sql).paramSource(p).query(Long.class).single();
 	}
 
@@ -76,7 +79,8 @@ public class DetalheRepository {
 	private List<ItemRelacionado> municipiosDaUc(String id, FiltroConsulta filtro) {
 		MapSqlParameterSource p = new MapSqlParameterSource("id", id);
 		String sql = FocosPorMunicipio.sql(filtro, p, "m.id::text AS id, m.nm_mun AS nome, 'Cidade' AS esfera",
-				"JOIN " + UcSql.TODAS + " u ON u.id = :id AND ST_Intersects(m.geom, u.geom)")
+				"JOIN " + UcSql.TODAS + " u ON u.id = :id JOIN " + Vinculos.municipioUc("mu", "u")
+						+ " AND mu.municipio_id = m.id")
 				+ " ORDER BY focos DESC, nome";
 		return jdbc.sql(sql).paramSource(p).query(ItemRelacionado.class).list();
 	}
@@ -86,11 +90,14 @@ public class DetalheRepository {
 		FiltroConsulta todoPeriodo = FiltroConsulta.de(null, null, null, null);
 		String sql = """
 				SELECT %s AS mes, count(*) AS focos
-				  FROM focos_incendios f, %s u
-				 WHERE u.id = :id AND %s AND ST_Intersects(f.geom, u.geom)
+				  FROM %s u
+				  JOIN %s
+				  JOIN focos_incendios f ON f.id = fu.foco_id
+				 WHERE u.id = :id AND %s
 				 GROUP BY 1
 				 ORDER BY 1
-				""".formatted(FiltroSql.mesDoFoco("f"), UcSql.TODAS, FiltroSql.focos(todoPeriodo, "f", p));
+				""".formatted(FiltroSql.mesDoFoco("f"), UcSql.TODAS, Vinculos.focoUc("fu", "u"),
+				FiltroSql.focos(todoPeriodo, "f", p));
 		return jdbc.sql(sql).paramSource(p).query(PontoSerie.class).list();
 	}
 
@@ -106,12 +113,14 @@ public class DetalheRepository {
 		String sql = """
 				SELECT u.id, u.nome, u.esfera, count(f.id) AS focos
 				  FROM %s u
-				  JOIN municipios m ON m.id = :municipioId AND ST_Intersects(u.geom, m.geom)
-				  LEFT JOIN focos_incendios f ON ST_Intersects(f.geom, u.geom) AND %s
+				  JOIN %s AND mu.municipio_id = :municipioId
+				  LEFT JOIN %s
+				  LEFT JOIN focos_incendios f ON f.id = fu.foco_id AND %s
 				 WHERE %s
 				 GROUP BY u.id, u.nome, u.esfera
 				 ORDER BY focos DESC, nome
-				""".formatted(UcSql.TODAS, FiltroSql.focos(filtro, "f", p), FiltroSql.ucs(filtro, "u", p, false));
+				""".formatted(UcSql.TODAS, Vinculos.municipioUc("mu", "u"), Vinculos.focoUc("fu", "u"),
+				FiltroSql.focos(filtro, "f", p), FiltroSql.ucs(filtro, "u", p, false));
 		return jdbc.sql(sql).paramSource(p).query(ItemRelacionado.class).list();
 	}
 

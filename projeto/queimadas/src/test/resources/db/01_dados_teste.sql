@@ -1,3 +1,8 @@
+INSERT INTO biomas (id, cd_bioma, nm_bioma, geom) VALUES
+ (1, '1', 'Cerrado', ST_Multi(ST_GeomFromText('POLYGON((-45 -20,-43.5 -20,-43.5 -19,-45 -19,-45 -20))', 4674))),
+ (2, '2', 'Mata Atlântica', ST_Multi(ST_GeomFromText('POLYGON((-43.5 -20,-43 -20,-43 -19,-43.5 -19,-43.5 -20))', 4674)));
+SELECT setval('biomas_id_seq', 2);
+
 INSERT INTO municipios (id, cd_mun, nm_mun, geom) VALUES
  (1, '3100001', 'Alfa', ST_Multi(ST_GeomFromText('POLYGON((-45 -20,-44 -20,-44 -19,-45 -19,-45 -20))', 4674))),
  (2, '3100002', 'Unaí', ST_Multi(ST_GeomFromText('POLYGON((-44 -20,-43 -20,-43 -19,-44 -19,-44 -20))', 4674)));

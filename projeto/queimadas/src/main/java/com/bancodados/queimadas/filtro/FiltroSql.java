@@ -25,7 +25,7 @@ public final class FiltroSql {
 			p.addValue("fim", inicioDoMes(f.mes().plusMonths(1)));
 		}
 		if (f.municipioId() != null) {
-			c.add(naCidade(alias));
+			c.add(alias + ".municipio_id = :municipioId");
 			p.addValue("municipioId", f.municipioId());
 		}
 		return c.isEmpty() ? "TRUE" : String.join(" AND ", c);
@@ -40,10 +40,6 @@ public final class FiltroSql {
 		return "%04d/%02d/01".formatted(mes.getYear(), mes.getMonthValue());
 	}
 
-	private static String naCidade(String alias) {
-		return "ST_Intersects(" + alias + ".geom, (SELECT geom FROM municipios WHERE id = :municipioId))";
-	}
-
 	public static String ucs(FiltroConsulta f, String alias, MapSqlParameterSource p, boolean incluirMunicipio) {
 		if (f.esferas().isEmpty()) {
 			return "FALSE";
@@ -56,7 +52,8 @@ public final class FiltroSql {
 			p.addValue("grupo", f.grupo().rotulo());
 		}
 		if (incluirMunicipio && f.municipioId() != null) {
-			c.add(naCidade(alias));
+			c.add("EXISTS (SELECT 1 FROM vw_municipio_uc mu WHERE mu.esfera = " + alias + ".chave_esfera AND mu.uc_id = "
+					+ alias + ".numero AND mu.municipio_id = :municipioId)");
 			p.addValue("municipioId", f.municipioId());
 		}
 		return String.join(" AND ", c);

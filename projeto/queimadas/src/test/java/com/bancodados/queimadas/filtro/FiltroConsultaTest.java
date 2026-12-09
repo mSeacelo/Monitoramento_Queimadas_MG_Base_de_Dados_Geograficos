@@ -67,7 +67,7 @@ class FiltroConsultaTest {
 		var p = new MapSqlParameterSource();
 		var s = FiltroSql.focos(FiltroConsulta.de("2025-12", 2, null, null), "f", p);
 		assertThat(s).contains("f.datahora >= :ini").contains("f.datahora < :fim")
-			.contains("ST_Intersects(f.geom, (SELECT geom FROM municipios WHERE id = :municipioId))");
+			.contains("f.municipio_id = :municipioId");
 		// datahora é texto AAAA/MM/DD HH:MI:SS; dezembro termina em janeiro do ano seguinte
 		assertThat(p.getValue("ini")).isEqualTo("2025/12/01");
 		assertThat(p.getValue("fim")).isEqualTo("2026/01/01");
@@ -89,11 +89,12 @@ class FiltroConsultaTest {
 	}
 
 	@Test
-	void sqlDeUcsComMunicipioUsaIntersecao() {
+	void sqlDeUcsComMunicipioUsaAViewMunicipioUc() {
 		var p = new MapSqlParameterSource();
 		var s = FiltroSql.ucs(FiltroConsulta.de(null, 1, "federal", "protecao-integral"), "u", p, true);
 		assertThat(s).contains("u.esfera IN (:esferas)").contains("u.grupo = :grupo")
-			.contains("ST_Intersects(u.geom, (SELECT geom FROM municipios WHERE id = :municipioId))");
+			.contains("FROM vw_municipio_uc mu WHERE mu.esfera = u.chave_esfera AND mu.uc_id = u.numero")
+			.contains("mu.municipio_id = :municipioId");
 		assertThat(p.getValue("esferas")).isEqualTo(List.of("Federal"));
 		assertThat(p.getValue("grupo")).isEqualTo("Proteção Integral");
 		assertThat(p.getValue("municipioId")).isEqualTo(1);

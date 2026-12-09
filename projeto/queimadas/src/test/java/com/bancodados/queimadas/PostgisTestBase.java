@@ -26,10 +26,13 @@ public abstract class PostgisTestBase {
 	static {
 		POSTGIS.start();
 		try {
-			for (String arquivo : List.of("00_base_teste.sql", "01_dados_teste.sql")) {
+			// estrutura e dados de teste, depois os scripts reais de db/ (o backend depende deles)
+			for (Path origem : List.of(Path.of("src/test/resources/db/00_base_teste.sql"),
+					Path.of("src/test/resources/db/01_dados_teste.sql"),
+					Path.of("db/02_preencher_vinculos.sql"), Path.of("db/01_relacionamentos.sql"))) {
+				String arquivo = origem.getFileName().toString();
 				String destino = "/tmp/" + arquivo;
-				POSTGIS.copyFileToContainer(Transferable.of(Files.readAllBytes(Path.of("src/test/resources/db", arquivo))),
-						destino);
+				POSTGIS.copyFileToContainer(Transferable.of(Files.readAllBytes(origem)), destino);
 				ExecResult r = POSTGIS.execInContainer("psql", "-v", "ON_ERROR_STOP=1", "-U", POSTGIS.getUsername(),
 						"-d", POSTGIS.getDatabaseName(), "-f", destino);
 				if (r.getExitCode() != 0) {

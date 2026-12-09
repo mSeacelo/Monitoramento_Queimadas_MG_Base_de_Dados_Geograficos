@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 import com.bancodados.queimadas.filtro.FiltroConsulta;
 import com.bancodados.queimadas.filtro.FiltroSql;
 import com.bancodados.queimadas.filtro.UcSql;
+import com.bancodados.queimadas.filtro.Vinculos;
 
 @Repository
 public class ResumoRepository {
@@ -31,18 +32,20 @@ public class ResumoRepository {
 
 	static String sql(FiltroConsulta filtro, MapSqlParameterSource p) {
 		// UCs se sobrepõem: as contagens usam focos distintos.
-		// NOT MATERIALIZED: f e u são lidas duas vezes e, materializadas, a junção perde os índices GiST
+		// o vínculo foco x UC vem da view vw_foco_uc; a contagem usa focos distintos porque as UCs se sobrepõem.
+		// NOT MATERIALIZED: f e u são lidas mais de uma vez e, materializadas, a junção perde os índices
 		return """
-				WITH f AS NOT MATERIALIZED (SELECT id, geom FROM focos_incendios f WHERE %s),
-				     u AS NOT MATERIALIZED (SELECT id, esfera, geom FROM %s u WHERE %s),
-				     fu AS (SELECT DISTINCT f.id, u.esfera FROM f JOIN u ON ST_Intersects(f.geom, u.geom))
+				WITH f AS NOT MATERIALIZED (SELECT id FROM focos_incendios f WHERE %s),
+				     u AS NOT MATERIALIZED (SELECT esfera, chave_esfera, numero FROM %s u WHERE %s),
+				     fu AS (SELECT DISTINCT f.id, u.esfera FROM u JOIN %s JOIN f ON f.id = v.foco_id)
 				SELECT (SELECT count(*) FROM f)                                       AS total,
 				       (SELECT count(DISTINCT id) FROM fu)                           AS em_ucs,
 				       (SELECT count(*) FROM u)                                       AS ucs,
 				       (SELECT count(DISTINCT id) FROM fu WHERE esfera='Federal')    AS fed,
 				       (SELECT count(DISTINCT id) FROM fu WHERE esfera='Estadual')   AS est,
 				       (SELECT count(DISTINCT id) FROM fu WHERE esfera='Municipal')  AS mun
-				""".formatted(FiltroSql.focos(filtro, "f", p), UcSql.TODAS, FiltroSql.ucs(filtro, "u", p, true));
+				""".formatted(FiltroSql.focos(filtro, "f", p), UcSql.TODAS, FiltroSql.ucs(filtro, "u", p, true),
+				Vinculos.focoUc("v", "u"));
 	}
 
 	private static Resumo mapear(ResultSet rs) throws SQLException {
