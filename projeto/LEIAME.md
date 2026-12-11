@@ -18,6 +18,8 @@ O sistema usa o banco `coletas`. Os comandos abaixo partem da raiz do repositór
 createdb -h localhost -U postgres coletas
 psql -h localhost -U postgres -d coletas -c 'CREATE EXTENSION postgis'
 for f in dados/backup/*.sql; do pg_restore -h localhost -U postgres -d coletas --no-owner --exit-on-error "$f" || break; done
+### comando equivalente ao anterior para windows
+foreach ($f in Get-ChildItem "dadosackup*.sql") { pg_restore -h localhost -U postgres -d coletas --no-owner --exit-on-error $f.FullName; if ($LASTEXITCODE -ne 0) { break } }
 ```
 
 **2. Fazer um backup antes de alterar** (recomendado, porque o passo 3 altera `focos_incendios`):
@@ -63,13 +65,14 @@ pg_restore -h localhost -U postgres -d postgres --clean --if-exists --create --e
 
 Diagrama: [`Artefatos/Relacionamentos.png`](../Artefatos/Relacionamentos.png).
 
-| Relacionamento | Forma | Criado por |
-|---|---|---|
-| `focos_incendios.municipio_id` → `municipios.id` | FK N:1 | `db/02_preencher_vinculos.sql` |
-| `focos_incendios.bioma_id` → `biomas.id` | FK N:1 | `db/02_preencher_vinculos.sql` |
-| foco ↔ UC (federal, estadual, municipal) | view `vw_foco_uc`, N:N | `db/01_relacionamentos.sql` |
-| município ↔ UC | view `vw_municipio_uc`, N:N | `db/01_relacionamentos.sql` |
-| `focos_municipios.id` = `municipios.id` | implícito, sem FK | (já existia) |
+
+| Relacionamento                                    | Forma                      | Criado por                     |
+| ------------------------------------------------- | -------------------------- | ------------------------------ |
+| `focos_incendios.municipio_id` → `municipios.id` | FK N:1                     | `db/02_preencher_vinculos.sql` |
+| `focos_incendios.bioma_id` → `biomas.id`         | FK N:1                     | `db/02_preencher_vinculos.sql` |
+| foco ↔ UC (federal, estadual, municipal)         | view`vw_foco_uc`, N:N      | `db/01_relacionamentos.sql`    |
+| município ↔ UC                                  | view`vw_municipio_uc`, N:N | `db/01_relacionamentos.sql`    |
+| `focos_municipios.id` = `municipios.id`           | implícito, sem FK         | (já existia)                  |
 
 Os vínculos são calculados por `ST_Intersects`: ponto na divisa fica com o polígono de menor `id`, e ponto
 fora de todos os polígonos fica sem vínculo. Depois de carregar focos novos, rode o `02` de novo; sem isso o
